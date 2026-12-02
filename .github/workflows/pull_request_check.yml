@@ -33,3 +33,8 @@ jobs:
           fi
 
       - uses: ./.github/actions/gkd-build
+
+      - name: 检查 PR 变更文件的格式和静态规则
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: pnpm exec biome ci --changed --since="$BASE_SHA" --no-errors-on-unmatched
