@@ -53,16 +53,23 @@ test('Bilibili conditions distinguish the author sheet from the regular player',
 });
 
 test('input enumeration cannot change the order of same-name apps', () => {
-  const original = upstreamSubscription.apps ?? [];
+  const duplicateName = '同名应用排序测试';
+  const alpha = { id: 'test.build.alpha', name: duplicateName, groups: [] };
+  const zulu = { id: 'test.build.zulu', name: duplicateName, groups: [] };
+  const original = [...(upstreamSubscription.apps ?? []), zulu, alpha];
   const reversed = withScreenTimeRules({
     ...upstreamSubscription,
     apps: [...original].reverse(),
   });
-  const result = withScreenTimeRules(upstreamSubscription);
+  const result = withScreenTimeRules({
+    ...upstreamSubscription,
+    apps: original,
+  });
   assert.deepEqual(reversed, result);
-  const railApps = (result.apps ?? []).filter((a) => a.name === '铁路12306');
   assert.deepEqual(
-    railApps.map((a) => a.id),
-    ['com.MobileTicket', 'com.chinarailway.globalticketing'],
+    result.apps
+      ?.filter((app) => app.name === duplicateName)
+      .map((app) => app.id),
+    [alpha.id, zulu.id],
   );
 });

@@ -18,7 +18,7 @@ jobs:
     outputs:
       changed: ${{ steps.changes.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           ref: ${{ github.ref_name }}
@@ -48,25 +48,13 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - name: 检出仓库代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           ref: ${{ github.ref_name }}
 
-      - name: 配置 Node.js 运行环境
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          package-manager-cache: false
-
-      - name: 配置 pnpm 包管理器
-        uses: pnpm/action-setup@v4
-
-      - name: 安装项目依赖
-        run: pnpm install --frozen-lockfile
-
-      - name: 构建项目
-        run: pnpm run build
+      - name: 校验并构建订阅
+        uses: ./.github/actions/gkd-build
 
       - name: 生成版本号
         id: version

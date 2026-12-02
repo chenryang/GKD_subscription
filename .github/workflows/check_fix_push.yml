@@ -13,13 +13,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run check
-      - run: pnpm exec biome ci private/screen-time.ts private/screen-time.test.ts
-      - run: pnpm exec tsx --test private/screen-time.test.ts
-      - run: pnpm run build
+      - uses: ./.github/actions/gkd-build

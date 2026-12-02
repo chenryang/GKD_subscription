@@ -1,0 +1,46 @@
+name: Build and verify GKD subscription
+description: Install the repository toolchain and verify a reproducible subscription build
+inputs:
+  working-directory:
+    description: Path to the subscription checkout in the workspace
+    default: '.'
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version-file: ${{ inputs.working-directory }}/package.json
+        package-manager-cache: false
+
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        package_json_file: ${{ inputs.working-directory }}/package.json
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: pnpm install --frozen-lockfile
+
+    - name: Check subscription and run regression tests
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        pnpm run check
+        pnpm exec biome ci private/screen-time.ts private/screen-time.test.ts
+        pnpm exec tsx --test private/screen-time.test.ts
+
+    - name: Verify repeat builds produce identical files
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        files=(dist/gkd.json5 dist/gkd.version.json5 dist/CHANGELOG.md dist/README.md README.md)
+        pnpm run build
+        first=$(git hash-object --no-filters -- "${files[@]}")
+        pnpm run build
+        second=$(git hash-object --no-filters -- "${files[@]}")
+        if [[ "$first" != "$second" ]]; then
+          echo "::error::A repeat build changed the generated subscription files"
+          exit 1
+        fi

@@ -38,33 +38,17 @@ jobs:
             --exclude='/private/' \
             --exclude='/dist/' \
             --exclude='/scripts/check.ts' \
+            --exclude='/.github/actions/gkd-build/' \
             --exclude='.github/workflows/' \
             --exclude='AGENTS.md' \
             --exclude='docs/key-usage.md' \
             --exclude='docs/llm-wiki/' \
             upstream/ private-repo/
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          package-manager-cache: false
-
-      - name: Setup pnpm from the synchronized package manifest
-        uses: pnpm/action-setup@v4
-        with:
-          package_json_file: private-repo/package.json
-
-      - name: Install dependencies
-        working-directory: private-repo
-        run: pnpm install --frozen-lockfile
-
       - name: Check and build subscription
-        working-directory: private-repo
-        run: |
-          pnpm run check
-          pnpm exec tsx --test private/screen-time.test.ts
-          pnpm run build
+        uses: ./private-repo/.github/actions/gkd-build
+        with:
+          working-directory: private-repo
 
       - name: Commit synchronized result
         working-directory: private-repo
