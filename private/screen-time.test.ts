@@ -9,12 +9,13 @@ test('adds one opt-in group to each of the six apps and preserves upstream rules
   const original = upstreamSubscription.apps ?? [];
   const combined = result.apps ?? [];
   assert.equal(combined.length, original.length);
-  for (const [index, app] of original.entries()) {
+  for (const app of original) {
+    const actual = combined.find((candidate) => candidate.id === app.id);
     const entry = Object.entries(screenTimeGroups).find(
       ([id]) => id === app.id,
     );
     if (!entry) {
-      assert.equal(combined[index], app);
+      assert.equal(actual, app);
       continue;
     }
     const group = entry[1];
@@ -24,7 +25,7 @@ test('adds one opt-in group to each of the six apps and preserves upstream rules
       ),
     );
     assert.equal(group.enable, false);
-    assert.deepEqual(combined[index]?.groups, [...(app.groups ?? []), group]);
+    assert.deepEqual(actual?.groups, [...(app.groups ?? []), group]);
     assert.ok(group.rules.some((rule) => rule.actionDelay === 180_000));
   }
   assert.throws(() => withScreenTimeRules(result), /already exists/);
@@ -49,4 +50,19 @@ test('Bilibili conditions distinguish the author sheet from the regular player',
   );
   assert.ok(sheet.matches.some((value) => value.includes('space_list')));
   assert.ok(normal.matches.at(-1)?.includes('container_top_back'));
+});
+
+test('input enumeration cannot change the order of same-name apps', () => {
+  const original = upstreamSubscription.apps ?? [];
+  const reversed = withScreenTimeRules({
+    ...upstreamSubscription,
+    apps: [...original].reverse(),
+  });
+  const result = withScreenTimeRules(upstreamSubscription);
+  assert.deepEqual(reversed, result);
+  const railApps = (result.apps ?? []).filter((a) => a.name === '铁路12306');
+  assert.deepEqual(
+    railApps.map((a) => a.id),
+    ['com.MobileTicket', 'com.chinarailway.globalticketing'],
+  );
 });

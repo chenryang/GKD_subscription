@@ -244,6 +244,17 @@ export const screenTimeGroups = {
   },
 } satisfies Record<string, RawAppGroup>;
 
+// Match GKD's display-name ordering, then resolve ties independently of filesystem order.
+const appNameCollator = new Intl.Collator('zh-Hans-CN', {
+  sensitivity: 'accent',
+});
+
+function sortName(name: string): string {
+  return [...name].every((char) => char.charCodeAt(0) <= 127)
+    ? name
+    : `\uffff${name}`;
+}
+
 export function withScreenTimeRules(
   subscription: RawSubscription,
 ): RawSubscription {
@@ -266,5 +277,13 @@ export function withScreenTimeRules(
       `Screen-time app missing from upstream: ${[...remaining.keys()].join(', ')}`,
     );
   }
+  apps?.sort((a, b) => {
+    const byName = appNameCollator.compare(
+      sortName(a.name || a.id),
+      sortName(b.name || b.id),
+    );
+    if (byName) return byName;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
   return { ...subscription, apps };
 }
