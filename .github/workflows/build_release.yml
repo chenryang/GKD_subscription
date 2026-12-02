@@ -5,6 +5,13 @@ on:
     - cron: '0 19 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: gkd-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
 jobs:
   check_changes:
     runs-on: ubuntu-latest
@@ -23,7 +30,7 @@ jobs:
             if [ "$prev_tag" == "none" ]; then
               echo "changed=true" >> $GITHUB_OUTPUT
             else
-              if git diff --exit-code $prev_tag HEAD -- src; then
+              if git diff --exit-code $prev_tag HEAD -- src private scripts package.json pnpm-lock.yaml; then
                 echo "No changes detected in 'src' directory between $prev_tag and the latest commit."
                 echo "changed=false" >> $GITHUB_OUTPUT
               else
@@ -47,13 +54,13 @@ jobs:
       - name: 配置 Node.js 运行环境
         uses: actions/setup-node@v4
         with:
-          node-version: 25
+          node-version: 24
 
       - name: 配置 pnpm 包管理器
         uses: pnpm/action-setup@v4
 
       - name: 安装项目依赖
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: 构建项目
         run: pnpm run build
@@ -64,39 +71,37 @@ jobs:
           version=$(node -e "import('@gkd-kit/tools').then((m) => m.stdoutGkdVersion());")
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: 提交构建产物
-        id: commit
+      - name: 提交构建产物并确定发行版本
+        id: publish
+        shell: bash
+        env:
+          SUBS_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          git config --local user.email github-actions[bot]@users.noreply.github.com
-          git config --local user.name github-actions[bot]
-          git status
-          git add .
-          git commit -a -m "chore: v${{steps.version.outputs.version}}"
-        continue-on-error: true
-
-      - name: 推送代码到远程仓库
-        if: ${{ steps.commit.outcome == 'success' }}
-        uses: ad-m/github-push-action@master
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          branch: ${{ github.ref }}
-          tags: true
+          git add -- dist README.md
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] \
+              -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+              commit --no-verify -m "chore: v$SUBS_VERSION"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          if ! git show-ref --verify --quiet "refs/tags/v$SUBS_VERSION"; then
+            echo "create=true" >> "$GITHUB_OUTPUT"
+            echo "target=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: 生成离线订阅文件（用于发行版）
-        run: |
-          cp dist/gkd.json5 "dist/gkd-subscription-offline-id667-v${{ steps.version.outputs.version }}.json5"
+        if: ${{ steps.publish.outputs.create == 'true' }}
+        env:
+          SUBS_VERSION: ${{ steps.version.outputs.version }}
+        run: cp dist/gkd.json5 "dist/gkd-subscription-offline-id667-v$SUBS_VERSION.json5"
 
       - name: 创建 GitHub 发行版
-        id: create_release
-        if: ${{ steps.commit.outcome == 'success' }}
+        if: ${{ steps.publish.outputs.create == 'true' }}
         uses: softprops/action-gh-release@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: v${{ steps.version.outputs.version }}
-          name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ steps.publish.outputs.target }}
           body_path: ./dist/CHANGELOG.md
           generate_release_notes: true
           append_body: true
-          files: |
-            dist/gkd-subscription-offline-id667-v${{ steps.version.outputs.version }}.json5
+          files: dist/gkd-subscription-offline-id667-v${{ steps.version.outputs.version }}.json5

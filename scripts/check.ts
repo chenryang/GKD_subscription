@@ -1,8 +1,8 @@
-import { checkApiVersion, checkSubscription } from '@gkd-kit/tools';
-import subscription from '../src/subscription';
+import { checkSubscription } from '@gkd-kit/tools';
+import { withScreenTimeRules } from '../private/screen-time';
+import upstreamSubscription from '../src/subscription';
 
-await checkApiVersion();
-
+const subscription = withScreenTimeRules(upstreamSubscription);
 checkSubscription(subscription);
 
 export default subscription;
