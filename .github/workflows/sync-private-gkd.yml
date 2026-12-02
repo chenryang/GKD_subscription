@@ -21,6 +21,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: private-repo
+          ref: ${{ github.ref_name }}
 
       - name: Checkout upstream repository
         uses: actions/checkout@v5
