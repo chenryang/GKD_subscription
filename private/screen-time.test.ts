@@ -3,7 +3,7 @@ import test from 'node:test';
 import upstreamSubscription from '../src/subscription';
 import { screenTimeGroups, withScreenTimeRules } from './screen-time';
 
-test('adds one opt-in group to each of the six apps and preserves upstream rules', () => {
+test('adds six opt-in groups and preserves unrelated upstream rules', () => {
   assert.equal(Object.keys(screenTimeGroups).length, 6);
   const result = withScreenTimeRules(upstreamSubscription);
   const original = upstreamSubscription.apps ?? [];
@@ -25,8 +25,23 @@ test('adds one opt-in group to each of the six apps and preserves upstream rules
       ),
     );
     assert.equal(group.enable, false);
-    assert.deepEqual(actual?.groups, [...(app.groups ?? []), group]);
-    assert.ok(group.rules.some((rule) => rule.actionDelay === 180_000));
+    assert.deepEqual(actual?.groups?.at(-1), group);
+    const expected = app.groups ?? [];
+    const merged = actual?.groups?.slice(0, -1) ?? [];
+    assert.equal(merged.length, expected.length);
+    for (const [index, originalGroup] of expected.entries()) {
+      if (app.id === 'tv.danmaku.bili' && originalGroup.key === 3) {
+        assert.equal(merged[index].actionMaximum, 1);
+        assert.equal(merged[index].resetMatch, 'match');
+        assert.equal(merged[index].matchTime, 8000);
+        assert.deepEqual(merged[index].rules, originalGroup.rules);
+      } else {
+        assert.deepEqual(merged[index], originalGroup);
+      }
+    }
+    if (app.id !== 'tv.danmaku.bili') {
+      assert.ok(group.rules.some((rule) => rule.actionDelay === 180_000));
+    }
   }
   assert.throws(() => withScreenTimeRules(result), /already exists/);
 });
@@ -37,6 +52,8 @@ test('Bilibili conditions distinguish the author sheet from the regular player',
   const sheet = rules.find((rule) => rule.key === 1);
   const afterSheet = rules.find((rule) => rule.key === 2);
   assert.ok(normal && sheet && afterSheet);
+  assert.equal(normal.actionDelay, 300_000);
+  assert.equal(sheet.actionDelay, 300_000);
   assert.equal(normal.action, 'back');
   assert.equal(sheet.action, 'back');
   assert.deepEqual(afterSheet.preKeys, [normal.key, sheet.key]);
@@ -72,4 +89,35 @@ test('input enumeration cannot change the order of same-name apps', () => {
       .map((app) => app.id),
     [alpha.id, zulu.id],
   );
+});
+
+test('Bilibili targets navigation tabs and separates fullscreen from timed playback', () => {
+  const rules = screenTimeGroups['tv.danmaku.bili'].rules;
+  const launch = rules.find((rule) => rule.key === 3);
+  const home = rules.find((rule) => rule.key === 4);
+  const route = rules.find((rule) => rule.key === 8);
+  const detail = rules.find((rule) => rule.key === 9);
+  assert.ok(launch && home && route && detail);
+  assert.equal(launch.resetMatch, 'app');
+  assert.equal(launch.actionMaximum, 1);
+  assert.equal(home.actionDelay, 180_000);
+  for (const rule of [launch, home]) {
+    assert.ok(rule.matches.at(-1)?.includes('bottom_navigation'));
+    assert.ok(
+      rule.excludeMatches.some((value) =>
+        value.includes('following_home_container'),
+      ),
+    );
+  }
+  for (const key of [5, 6, 7]) {
+    const exit = rules.find((rule) => rule.key === key);
+    assert.ok(exit);
+    assert.equal(exit.action, 'back');
+    assert.ok(!('actionMaximum' in exit));
+    assert.ok(!('actionDelay' in exit));
+  }
+  assert.deepEqual(route.preKeys, [5, 6]);
+  assert.ok(route.matches.at(-1)?.includes('story_ctrl_router'));
+  assert.equal(detail.actionDelay, 300_000);
+  assert.ok(detail.matches.some((value) => value.includes('height>width')));
 });

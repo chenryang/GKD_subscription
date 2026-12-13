@@ -2,67 +2,176 @@ import type { RawAppGroup, RawSubscription } from '@gkd-kit/api';
 
 const screenTimeDelayMs = 180_000;
 
+const biliDelayMs = 300_000;
+const storyActivities = [
+  'com.bilibili.video.story.StoryVideoActivity',
+  'com.bilibili.video.story.StoryTransparentActivity',
+];
+const detailActivity =
+  'com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity';
+const playerActivities = [...storyActivities, detailActivity];
+const editing = '[name="android.widget.EditText"][visibleToUser=true]';
+const authorList = '[vid="space_list"][visibleToUser=true]';
+const storyPager = '[vid="story_view_pager"][visibleToUser=true]';
+const exitFullScreen =
+  '[desc="退出全屏" || text="退出全屏" || desc="退出全屏播放"][visibleToUser=true]';
+const detailTabs = '[vid="fl_tab_pager_container"][visibleToUser=true]';
+const followingTab =
+  '[vid="bottom_navigation"] >3 @[desc^="关注,"][clickable=true][visibleToUser=true]';
+const homePage = '[vid="primary_multi_page_layout"][visibleToUser=true]';
+const homeRule = {
+  activityIds: '.MainActivityV2',
+  matchRoot: true,
+  action: 'clickNode' as const,
+  excludeMatches: [
+    '[vid="following_home_container"][visibleToUser=true]',
+    editing,
+  ],
+};
+const fullScreenRule = {
+  action: 'back' as const,
+  actionCd: 1500,
+  matchRoot: true,
+  excludeMatches: [editing, authorList],
+};
+
 export const screenTimeGroups = {
   'tv.danmaku.bili': {
     key: 781403,
-    name: '功能类-竖屏视频流停留过久时返回',
-    desc: '普通 Story 视频页到时点返回；作者视频列表打开时，先关闭列表，复查仍在视频页才点返回。',
+    name: '功能类-关注优先与竖屏视频限时',
+    desc: '打开首页切到关注，推荐页停留约3分钟再切回关注。退出全屏后尝试切到详情页，普通竖屏视频5分钟后返回。',
     enable: false,
     rules: [
       {
+        ...homeRule,
+        key: 3,
+        name: '进入应用时从首页切到关注',
+        resetMatch: 'app',
+        matchTime: 12000,
+        actionMaximum: 1,
+        matches: [homePage, followingTab],
+      },
+      {
+        ...homeRule,
+        key: 4,
+        name: '首页推荐停留3分钟后切到关注',
+        matchDelay: 1500,
+        actionDelay: screenTimeDelayMs,
+        matches: [
+          homePage,
+          '[vid="recycler_view"][visibleToUser=true] <n [vid="swipe_layout"]',
+          followingTab,
+        ],
+      },
+      {
+        ...fullScreenRule,
+        key: 5,
+        name: '播放器显示退出全屏时返回',
+        activityIds: playerActivities,
+        matches: [exitFullScreen],
+      },
+      {
+        ...fullScreenRule,
+        key: 6,
+        name: '横屏播放器隐藏控件时返回',
+        activityIds: playerActivities,
+        actionCdKey: 5,
+        matches: [
+          '[parent=null][width>height]',
+          '[vid="video_container" || vid="story_view_pager"][width>height][visibleToUser=true]',
+        ],
+        excludeMatches: [editing, authorList, detailTabs],
+      },
+      {
+        ...fullScreenRule,
+        key: 7,
+        name: '竖屏详情播放器占满屏幕时返回',
+        activityIds: detailActivity,
+        actionCdKey: 5,
+        matches: [
+          '[vid="video_area_float_layer_container"][visibleToUser=true][height>width][height>parent.height.times(9).div(10)]',
+        ],
+        excludeMatches: [
+          editing,
+          detailTabs,
+          '[vid="appbar"][visibleToUser=true]',
+        ],
+      },
+      {
+        key: 8,
+        name: '退出全屏后从视频流切换到详情页',
+        activityIds: storyActivities,
+        preKeys: [5, 6],
+        action: 'clickNode',
+        actionDelay: 400,
+        matchRoot: true,
+        matches: [
+          storyPager,
+          '[vid="story_ctrl_screen"][desc="全屏"][visibleToUser=true]',
+          '[vid="story_ctrl_router"][desc="详情页"][clickable=true][visibleToUser=true]',
+        ],
+        excludeMatches: [editing, authorList, exitFullScreen],
+      },
+      {
+        key: 9,
+        name: '普通详情页竖向播放器5分钟后返回',
+        activityIds: detailActivity,
+        action: 'back',
+        actionDelay: biliDelayMs,
+        actionMaximum: 1,
+        matchRoot: true,
+        matches: [
+          detailTabs,
+          '[vid="video_area_float_layer_container"][height>width][visibleToUser=true]',
+        ],
+        excludeMatches: [editing, exitFullScreen],
+      },
+      {
         key: 2,
-        activityIds: 'com.bilibili.video.story.StoryVideoActivity',
+        activityIds: storyActivities,
         action: 'clickCenter',
         actionDelay: 1200,
         actionMaximum: 1,
         resetMatch: 'match',
         matchRoot: true,
         matches: [
-          '[vid="story_view_pager"][visibleToUser=true]',
+          storyPager,
           '[vid="story_ctrl_seekbar"][visibleToUser=true]',
           '[vid="container_top_back"][visibleToUser=true]',
         ],
-        excludeMatches: [
-          '[name="android.widget.EditText"][visibleToUser=true]',
-          '[vid="space_list"][visibleToUser=true]',
-        ],
+        excludeMatches: [editing, authorList, exitFullScreen],
         preKeys: [0, 1],
       },
       {
         key: 1,
-        activityIds: 'com.bilibili.video.story.StoryVideoActivity',
+        activityIds: storyActivities,
         action: 'back',
-        actionDelay: screenTimeDelayMs,
+        actionDelay: biliDelayMs,
         actionMaximum: 1,
         resetMatch: 'match',
         matchRoot: true,
         matches: [
           '[vid="design_bottom_sheet"][visibleToUser=true]',
           '[vid="space_content"][visibleToUser=true]',
-          '[vid="space_list"][visibleToUser=true]',
+          authorList,
           '[vid="space_dialog_goto"][visibleToUser=true]',
         ],
-        excludeMatches: [
-          '[name="android.widget.EditText"][visibleToUser=true]',
-        ],
+        excludeMatches: [editing],
       },
       {
         key: 0,
-        activityIds: 'com.bilibili.video.story.StoryVideoActivity',
+        activityIds: storyActivities,
         action: 'back',
-        actionDelay: screenTimeDelayMs,
+        actionDelay: biliDelayMs,
         actionMaximum: 1,
         resetMatch: 'match',
         matchRoot: true,
         matches: [
-          '[vid="story_view_pager"][visibleToUser=true]',
+          storyPager,
           '[vid="story_ctrl_seekbar"][visibleToUser=true]',
           '[vid="container_top_back"][visibleToUser=true]',
         ],
-        excludeMatches: [
-          '[name="android.widget.EditText"][visibleToUser=true]',
-          '[vid="space_list"][visibleToUser=true]',
-        ],
+        excludeMatches: [editing, authorList, exitFullScreen],
         actionCdKey: 1,
         actionCd: 2400,
       },
@@ -270,7 +379,19 @@ export function withScreenTimeRules(
         `Screen-time rule key ${group.key} already exists in ${app.id}`,
       );
     }
-    return { ...app, groups: [...(app.groups ?? []), group] };
+    const groups = (app.groups ?? []).map((existing) => {
+      if (app.id !== 'tv.danmaku.bili' || existing.key !== 3) return existing;
+      // The intro arrow toggles both ways. Hidden text can also mean off-screen.
+      return {
+        ...existing,
+        actionMaximum: 1,
+        resetMatch: 'match' as const,
+        matchTime: 8000,
+        actionDelay: 400,
+        matchRoot: true,
+      };
+    });
+    return { ...app, groups: [...groups, group] };
   });
   if (remaining.size) {
     throw new Error(
