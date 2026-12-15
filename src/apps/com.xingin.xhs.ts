@@ -546,5 +546,39 @@ export default defineGkdApp({
         },
       ],
     },
+    {
+      key: 21,
+      name: '评价提示-评论区满意度询问',
+      desc: '这篇笔记下评论区满意度？-> x掉',
+      rules: [
+        {
+          fastQuery: true,
+          activityIds: 'com.xingin.matrix.notedetail.NoteDetailActivity',
+          matches:
+            'ImageView[vid=null][text=null][desc=null] < @[clickable=true][width<55 && height<55] - * >2 [childCount=5] - TextView[text$="评论区满意吗？"]',
+          snapshotUrls: 'https://i.gkd.li/i/36310228',
+          exampleUrls: 'https://e.gkd.li/b7c9d1e0-d889-42d8-9365-625c5a5ef08d',
+        },
+      ],
+    },
+    {
+      key: 22,
+      name: '功能类-自动展开系统折叠评论',
+      desc: '展开疑似广告、不友好、无意义内容',
+      actionMaximum: 2,
+      rules: [
+        {
+          fastQuery: true,
+          activityIds: [
+            'com.xingin.matrix.notedetail.NoteDetailActivity',
+            'com.xingin.matrix.detail.activity.DetailFeedActivity',
+          ],
+          matches:
+            '@ViewGroup[clickable=true][childCount=3] > ImageView[vid="foldIconView"] + [vid="foldTitleTV"] + [vid="foldDescTV"]',
+          snapshotUrls: 'https://i.gkd.li/i/36310228',
+          exampleUrls: 'https://e.gkd.li/b7c9d1e0-d889-42d8-9365-625c5a5ef08d',
+        },
+      ],
+    },
   ],
 });
