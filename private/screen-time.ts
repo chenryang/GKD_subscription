@@ -2,7 +2,7 @@ import type { RawAppGroup, RawSubscription } from '@gkd-kit/api';
 
 const screenTimeDelayMs = 180_000;
 
-const biliDelayMs = 300_000;
+const biliDelayMs = 60_000;
 const storyActivities = [
   'com.bilibili.video.story.StoryVideoActivity',
   'com.bilibili.video.story.StoryTransparentActivity',
@@ -39,7 +39,7 @@ export const screenTimeGroups = {
   'tv.danmaku.bili': {
     key: 781403,
     name: '功能类-关注优先与竖屏视频限时',
-    desc: '打开首页切到关注，推荐页停留约3分钟再切回关注。退出全屏后尝试切到详情页，普通竖屏视频5分钟后返回。',
+    desc: '每次进入应用仅首次显示首页时切到关注。退出全屏后尝试切到详情页，普通竖屏视频1分钟后返回。',
     enable: false,
     rules: [
       {
@@ -52,16 +52,17 @@ export const screenTimeGroups = {
         matches: [homePage, followingTab],
       },
       {
-        ...homeRule,
-        key: 4,
-        name: '首页推荐停留3分钟后切到关注',
-        matchDelay: 1500,
-        actionDelay: screenTimeDelayMs,
-        matches: [
-          homePage,
-          '[vid="recycler_view"][visibleToUser=true] <n [vid="swipe_layout"]',
-          followingTab,
-        ],
+        // Count an already selected tab so a manual switch stays put.
+        key: 10,
+        name: '首次已在关注页时跳过切换',
+        activityIds: '.MainActivityV2',
+        resetMatch: 'app',
+        matchTime: 12000,
+        actionMaximum: 1,
+        actionMaximumKey: 3,
+        action: 'none',
+        matchRoot: true,
+        matches: ['[vid="following_home_container"][visibleToUser=true]'],
       },
       {
         ...fullScreenRule,
@@ -114,7 +115,7 @@ export const screenTimeGroups = {
       },
       {
         key: 9,
-        name: '普通详情页竖向播放器5分钟后返回',
+        name: '普通详情页竖向播放器1分钟后返回',
         activityIds: detailActivity,
         action: 'back',
         actionDelay: biliDelayMs,

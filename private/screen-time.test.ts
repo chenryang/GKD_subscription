@@ -52,8 +52,8 @@ test('Bilibili conditions distinguish the author sheet from the regular player',
   const sheet = rules.find((rule) => rule.key === 1);
   const afterSheet = rules.find((rule) => rule.key === 2);
   assert.ok(normal && sheet && afterSheet);
-  assert.equal(normal.actionDelay, 300_000);
-  assert.equal(sheet.actionDelay, 300_000);
+  assert.equal(normal.actionDelay, 60_000);
+  assert.equal(sheet.actionDelay, 60_000);
   assert.equal(normal.action, 'back');
   assert.equal(sheet.action, 'back');
   assert.deepEqual(afterSheet.preKeys, [normal.key, sheet.key]);
@@ -94,17 +94,23 @@ test('input enumeration cannot change the order of same-name apps', () => {
 test('Bilibili targets navigation tabs and separates fullscreen from timed playback', () => {
   const rules = screenTimeGroups['tv.danmaku.bili'].rules;
   const launch = rules.find((rule) => rule.key === 3);
-  const home = rules.find((rule) => rule.key === 4);
+  const selected = rules.find((rule) => rule.key === 10);
   const route = rules.find((rule) => rule.key === 8);
   const detail = rules.find((rule) => rule.key === 9);
-  assert.ok(launch && home && route && detail);
+  assert.ok(launch && selected && route && detail);
   assert.equal(launch.resetMatch, 'app');
   assert.equal(launch.actionMaximum, 1);
-  assert.equal(home.actionDelay, 180_000);
-  for (const rule of [launch, home]) {
+  assert.equal(selected.action, 'none');
+  assert.equal(selected.actionMaximumKey, launch.key);
+  assert.equal(selected.resetMatch, 'app');
+  const switches = rules.filter((rule) =>
+    rule.matches.some((value) => value.includes('bottom_navigation')),
+  );
+  assert.deepEqual(switches, [launch]);
+  for (const rule of switches) {
     assert.ok(rule.matches.at(-1)?.includes('bottom_navigation'));
     assert.ok(
-      rule.excludeMatches.some((value) =>
+      rule.excludeMatches?.some((value) =>
         value.includes('following_home_container'),
       ),
     );
@@ -118,6 +124,6 @@ test('Bilibili targets navigation tabs and separates fullscreen from timed playb
   }
   assert.deepEqual(route.preKeys, [5, 6]);
   assert.ok(route.matches.at(-1)?.includes('story_ctrl_router'));
-  assert.equal(detail.actionDelay, 300_000);
+  assert.equal(detail.actionDelay, 60_000);
   assert.ok(detail.matches.some((value) => value.includes('height>width')));
 });
