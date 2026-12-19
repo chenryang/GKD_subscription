@@ -132,7 +132,10 @@ test('Bilibili targets navigation tabs and separates fullscreen from timed playb
     assert.ok(rule.excludeMatches?.some((value) => value.includes('退出全屏')));
     if (rule.key !== 1)
       assert.ok(
-        rule.matches.some((value) => value.includes('story_ctrl_screen')),
+        rule.matches.some(
+          (value) =>
+            value.includes('story_ctrl_screen') && value.includes('沉浸'),
+        ),
       );
   }
 });

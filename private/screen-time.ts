@@ -12,6 +12,9 @@ const authorList = '[vid="space_list"][visibleToUser=true]';
 const storyPager = '[vid="story_view_pager"][visibleToUser=true]';
 const exitFullScreen =
   '[desc="退出全屏" || text="退出全屏" || desc="退出全屏播放"][visibleToUser=true]';
+const storyModeButton =
+  '[vid="story_ctrl_screen"][desc="全屏" || desc="沉浸"][visibleToUser=true]';
+const immersivePlayer = '[vid="story_clean_module"][visibleToUser=true]';
 const portraitWindow = '[parent=null][height>width]';
 const followingTab =
   '[vid="bottom_navigation"] >3 @[desc^="关注,"][clickable=true][visibleToUser=true]';
@@ -65,11 +68,11 @@ export const screenTimeGroups = {
         matches: [
           portraitWindow,
           storyPager,
-          '[vid="story_ctrl_screen"][desc="全屏"][visibleToUser=true]',
+          storyModeButton,
           '[vid="story_ctrl_seekbar"][visibleToUser=true]',
           '[vid="container_top_back"][visibleToUser=true]',
         ],
-        excludeMatches: [editing, authorList, exitFullScreen],
+        excludeMatches: [editing, authorList, exitFullScreen, immersivePlayer],
         preKeys: [0, 1],
       },
       {
@@ -100,11 +103,11 @@ export const screenTimeGroups = {
         matches: [
           portraitWindow,
           storyPager,
-          '[vid="story_ctrl_screen"][desc="全屏"][visibleToUser=true]',
+          storyModeButton,
           '[vid="story_ctrl_seekbar"][visibleToUser=true]',
           '[vid="container_top_back"][visibleToUser=true]',
         ],
-        excludeMatches: [editing, authorList, exitFullScreen],
+        excludeMatches: [editing, authorList, exitFullScreen, immersivePlayer],
         actionCdKey: 1,
         actionCd: 2400,
       },
