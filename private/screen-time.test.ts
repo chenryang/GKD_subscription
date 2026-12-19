@@ -3,7 +3,7 @@ import test from 'node:test';
 import upstreamSubscription from '../src/subscription';
 import { screenTimeGroups, withScreenTimeRules } from './screen-time';
 
-test('adds six opt-in groups and preserves unrelated upstream rules', () => {
+test('adds six personal groups and preserves unrelated upstream rules', () => {
   assert.equal(Object.keys(screenTimeGroups).length, 6);
   const result = withScreenTimeRules(upstreamSubscription);
   const original = upstreamSubscription.apps ?? [];
@@ -24,7 +24,12 @@ test('adds six opt-in groups and preserves unrelated upstream rules', () => {
         (existing) => existing.name === '功能类-自动退出竖屏模式',
       ),
     );
-    assert.equal(group.enable, false);
+    assert.equal(group.enable, app.id !== 'com.phoenix.read');
+    const category = result.categories?.find((item) =>
+      group.name.startsWith(item.name),
+    );
+    assert.equal(category?.key, 781400);
+    assert.equal(category?.enable, undefined);
     assert.deepEqual(actual?.groups?.at(-1), group);
     const expected = app.groups ?? [];
     const merged = actual?.groups?.slice(0, -1) ?? [];
@@ -95,9 +100,7 @@ test('Bilibili targets navigation tabs and separates fullscreen from timed playb
   const rules = screenTimeGroups['tv.danmaku.bili'].rules;
   const launch = rules.find((rule) => rule.key === 3);
   const selected = rules.find((rule) => rule.key === 10);
-  const route = rules.find((rule) => rule.key === 8);
-  const detail = rules.find((rule) => rule.key === 9);
-  assert.ok(launch && selected && route && detail);
+  assert.ok(launch && selected);
   assert.equal(launch.resetMatch, 'app');
   assert.equal(launch.actionMaximum, 1);
   assert.equal(selected.action, 'none');
@@ -115,15 +118,21 @@ test('Bilibili targets navigation tabs and separates fullscreen from timed playb
       ),
     );
   }
-  for (const key of [5, 6, 7]) {
-    const exit = rules.find((rule) => rule.key === key);
-    assert.ok(exit);
-    assert.equal(exit.action, 'back');
-    assert.ok(!('actionMaximum' in exit));
-    assert.ok(!('actionDelay' in exit));
+  const playback = rules.filter((rule) => rule.key !== 3 && rule.key !== 10);
+  assert.deepEqual(
+    playback.map((rule) => rule.key),
+    [2, 1, 0],
+  );
+  for (const rule of playback) {
+    assert.deepEqual(rule.activityIds, [
+      'com.bilibili.video.story.StoryVideoActivity',
+      'com.bilibili.video.story.StoryTransparentActivity',
+    ]);
+    assert.ok(rule.matches.includes('[parent=null][height>width]'));
+    assert.ok(rule.excludeMatches?.some((value) => value.includes('退出全屏')));
+    if (rule.key !== 1)
+      assert.ok(
+        rule.matches.some((value) => value.includes('story_ctrl_screen')),
+      );
   }
-  assert.deepEqual(route.preKeys, [5, 6]);
-  assert.ok(route.matches.at(-1)?.includes('story_ctrl_router'));
-  assert.equal(detail.actionDelay, 60_000);
-  assert.ok(detail.matches.some((value) => value.includes('height>width')));
 });

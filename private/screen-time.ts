@@ -7,15 +7,12 @@ const storyActivities = [
   'com.bilibili.video.story.StoryVideoActivity',
   'com.bilibili.video.story.StoryTransparentActivity',
 ];
-const detailActivity =
-  'com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity';
-const playerActivities = [...storyActivities, detailActivity];
 const editing = '[name="android.widget.EditText"][visibleToUser=true]';
 const authorList = '[vid="space_list"][visibleToUser=true]';
 const storyPager = '[vid="story_view_pager"][visibleToUser=true]';
 const exitFullScreen =
   '[desc="退出全屏" || text="退出全屏" || desc="退出全屏播放"][visibleToUser=true]';
-const detailTabs = '[vid="fl_tab_pager_container"][visibleToUser=true]';
+const portraitWindow = '[parent=null][height>width]';
 const followingTab =
   '[vid="bottom_navigation"] >3 @[desc^="关注,"][clickable=true][visibleToUser=true]';
 const homePage = '[vid="primary_multi_page_layout"][visibleToUser=true]';
@@ -28,19 +25,12 @@ const homeRule = {
     editing,
   ],
 };
-const fullScreenRule = {
-  action: 'back' as const,
-  actionCd: 1500,
-  matchRoot: true,
-  excludeMatches: [editing, authorList],
-};
-
 export const screenTimeGroups = {
   'tv.danmaku.bili': {
     key: 781403,
-    name: '功能类-关注优先与竖屏视频限时',
-    desc: '每次进入应用仅首次显示首页时切到关注。退出全屏后尝试切到详情页，普通竖屏视频1分钟后返回。',
-    enable: false,
+    name: '观看管理-关注优先与竖屏视频限时',
+    desc: '进入应用时从首页切到关注。仅在可上下刷的竖屏故事模式停留1分钟后返回，普通详情页和横屏播放不限时。',
+    enable: true,
     rules: [
       {
         ...homeRule,
@@ -65,69 +55,6 @@ export const screenTimeGroups = {
         matches: ['[vid="following_home_container"][visibleToUser=true]'],
       },
       {
-        ...fullScreenRule,
-        key: 5,
-        name: '播放器显示退出全屏时返回',
-        activityIds: playerActivities,
-        matches: [exitFullScreen],
-      },
-      {
-        ...fullScreenRule,
-        key: 6,
-        name: '横屏播放器隐藏控件时返回',
-        activityIds: playerActivities,
-        actionCdKey: 5,
-        matches: [
-          '[parent=null][width>height]',
-          '[vid="video_container" || vid="story_view_pager"][width>height][visibleToUser=true]',
-        ],
-        excludeMatches: [editing, authorList, detailTabs],
-      },
-      {
-        ...fullScreenRule,
-        key: 7,
-        name: '竖屏详情播放器占满屏幕时返回',
-        activityIds: detailActivity,
-        actionCdKey: 5,
-        matches: [
-          '[vid="video_area_float_layer_container"][visibleToUser=true][height>width][height>parent.height.times(9).div(10)]',
-        ],
-        excludeMatches: [
-          editing,
-          detailTabs,
-          '[vid="appbar"][visibleToUser=true]',
-        ],
-      },
-      {
-        key: 8,
-        name: '退出全屏后从视频流切换到详情页',
-        activityIds: storyActivities,
-        preKeys: [5, 6],
-        action: 'clickNode',
-        actionDelay: 400,
-        matchRoot: true,
-        matches: [
-          storyPager,
-          '[vid="story_ctrl_screen"][desc="全屏"][visibleToUser=true]',
-          '[vid="story_ctrl_router"][desc="详情页"][clickable=true][visibleToUser=true]',
-        ],
-        excludeMatches: [editing, authorList, exitFullScreen],
-      },
-      {
-        key: 9,
-        name: '普通详情页竖向播放器1分钟后返回',
-        activityIds: detailActivity,
-        action: 'back',
-        actionDelay: biliDelayMs,
-        actionMaximum: 1,
-        matchRoot: true,
-        matches: [
-          detailTabs,
-          '[vid="video_area_float_layer_container"][height>width][visibleToUser=true]',
-        ],
-        excludeMatches: [editing, exitFullScreen],
-      },
-      {
         key: 2,
         activityIds: storyActivities,
         action: 'clickCenter',
@@ -136,7 +63,9 @@ export const screenTimeGroups = {
         resetMatch: 'match',
         matchRoot: true,
         matches: [
+          portraitWindow,
           storyPager,
+          '[vid="story_ctrl_screen"][desc="全屏"][visibleToUser=true]',
           '[vid="story_ctrl_seekbar"][visibleToUser=true]',
           '[vid="container_top_back"][visibleToUser=true]',
         ],
@@ -152,12 +81,13 @@ export const screenTimeGroups = {
         resetMatch: 'match',
         matchRoot: true,
         matches: [
+          portraitWindow,
           '[vid="design_bottom_sheet"][visibleToUser=true]',
           '[vid="space_content"][visibleToUser=true]',
           authorList,
           '[vid="space_dialog_goto"][visibleToUser=true]',
         ],
-        excludeMatches: [editing],
+        excludeMatches: [editing, exitFullScreen],
       },
       {
         key: 0,
@@ -168,7 +98,9 @@ export const screenTimeGroups = {
         resetMatch: 'match',
         matchRoot: true,
         matches: [
+          portraitWindow,
           storyPager,
+          '[vid="story_ctrl_screen"][desc="全屏"][visibleToUser=true]',
           '[vid="story_ctrl_seekbar"][visibleToUser=true]',
           '[vid="container_top_back"][visibleToUser=true]',
         ],
@@ -180,7 +112,7 @@ export const screenTimeGroups = {
   },
   'com.phoenix.read': {
     key: 781404,
-    name: '功能类-竖屏视频流停留过久时返回',
+    name: '观看管理-竖屏视频流停留过久时返回',
     desc: '短剧播放页到时返回，回到推荐流后切到剧场；直接刷推荐流到时也会切到剧场。',
     enable: false,
     rules: [
@@ -241,9 +173,9 @@ export const screenTimeGroups = {
   },
   'com.ss.android.ugc.aweme': {
     key: 781405,
-    name: '功能类-竖屏视频流停留过久时返回',
+    name: '观看管理-竖屏视频流停留过久时返回',
     desc: '推荐视频页到时按返回，页面仍匹配时再按一次。',
-    enable: false,
+    enable: true,
     rules: [
       {
         key: 0,
@@ -282,9 +214,9 @@ export const screenTimeGroups = {
   },
   'com.xingin.xhs': {
     key: 781402,
-    name: '功能类-竖屏视频流停留过久时返回',
+    name: '观看管理-竖屏视频流停留过久时返回',
     desc: '首次识别到视频流后延时复查。仅在到时仍显示视频进度条且评论编辑框未打开时按一次返回。',
-    enable: false,
+    enable: true,
     rules: [
       {
         key: 0,
@@ -307,9 +239,9 @@ export const screenTimeGroups = {
   },
   'com.taobao.taobao': {
     key: 781406,
-    name: '功能类-竖屏视频流停留过久时返回',
+    name: '观看管理-竖屏视频流停留过久时返回',
     desc: '直播页达到停留时间后，点直播间关闭按钮。',
-    enable: false,
+    enable: true,
     rules: [
       {
         key: 0,
@@ -330,9 +262,9 @@ export const screenTimeGroups = {
   },
   'com.tencent.mm': {
     key: 781407,
-    name: '功能类-竖屏视频流停留过久时返回',
+    name: '观看管理-竖屏视频流停留过久时返回',
     desc: '视频号推荐播放页达到停留时间后，点左上角返回。',
-    enable: false,
+    enable: true,
     rules: [
       {
         key: 0,
@@ -407,5 +339,10 @@ export function withScreenTimeRules(
     if (byName) return byName;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
-  return { ...subscription, apps };
+  // Category defaults override individual group defaults in GKD.
+  const categories = [
+    ...(subscription.categories ?? []),
+    { key: 781400, name: '观看管理' },
+  ];
+  return { ...subscription, apps, categories };
 }
