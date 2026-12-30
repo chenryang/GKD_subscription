@@ -35,11 +35,12 @@ export default defineGkdApp({
             '.client.ui.CustomScanActivity',
             'com.mcloud.login.ui.ConfirmLoginTvActivity',
           ],
-          matches: '[vid="iv_close"]',
+          matches: '[vid="iv_close" || vid="gmp_bottom_close_btn"]',
           snapshotUrls: [
-            'https://i.gkd.li/i/13627826',
+            'https://i.gkd.li/i/13627826', // iv_close
             'https://i.gkd.li/i/14549523',
             'https://i.gkd.li/i/14732062',
+            'https://i.gkd.li/i/36983119', // gmp_bottom_close_btn
           ],
         },
         {
@@ -94,6 +95,22 @@ export default defineGkdApp({
           activityIds: '.client.ui.MenuActivity',
           matches: '[vid="btn_push_notice_close_dialog"]',
           snapshotUrls: 'https://i.gkd.li/i/14882447',
+        },
+      ],
+    },
+    {
+      key: 6,
+      name: '评价提示',
+      fastQuery: true,
+      activityIds: '.client.ui.MenuActivity',
+      rules: [
+        {
+          key: 0,
+          name: '我的->[横幅气泡]',
+          matches:
+            '[text*="评价"] <<(6-n) WebView + [vid="ivClose"][clickable=true]',
+          snapshotUrls: 'https://i.gkd.li/i/36983818',
+          exampleUrls: 'https://e.gkd.li/cbf70d28-63cb-4811-afd9-debc00a50393',
         },
       ],
     },
